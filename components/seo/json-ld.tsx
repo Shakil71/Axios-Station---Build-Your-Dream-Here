@@ -2,6 +2,7 @@ import { str, type SettingsMap } from "@/lib/settings-schema";
 import { SOCIAL_KEYS } from "@/components/layout/social-icons";
 import { siteUrl } from "@/lib/utils";
 import type { TeamMemberDTO } from "@/components/sections/cards";
+import { localizeHref } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 
 const DEFAULT_OG = "/images/brand/og-default.png";
@@ -164,6 +165,7 @@ export function TeamJsonLd({ members }: { members: TeamMemberDTO[] }) {
           return {
             "@type": "Person",
             name: m.name,
+            url: siteUrl(localizeHref(`/team/${m.slug}`, getLocale())),
             jobTitle: m.position,
             worksFor: org,
             ...(m.photo ? { image: m.photo.url.startsWith("http") ? m.photo.url : siteUrl(m.photo.url) } : {}),

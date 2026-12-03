@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...e.industries.map((r) => ({ path: `/industries/${r.slug}`, lastModified: r.updatedAt, priority: 0.7, image: img(r) })),
     ...e.projects.map((r) => ({ path: `/portfolio/${r.slug}`, lastModified: r.updatedAt, priority: 0.7, image: img(r) })),
     ...e.posts.map((r) => ({ path: `/blog/${r.slug}`, lastModified: r.updatedAt, priority: 0.7, image: img(r) })),
+    ...e.team.map((r) => ({ path: `/team/${r.slug}`, lastModified: r.updatedAt, priority: 0.5, image: r.photo?.url })),
     ...e.pages.map((r) => ({ path: `/${r.slug}`, lastModified: r.updatedAt, priority: 0.4 })),
   ];
   return rows.flatMap((r) => {

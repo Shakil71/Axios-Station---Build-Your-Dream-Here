@@ -33,7 +33,11 @@ export const TRANSLATABLE: Record<string, TranslatableField[]> = {
     f("challenges", "Challenges", "textarea"), f("solutions", "Solutions", "textarea"), f("results", "Results", "textarea"),
   ],
   projectCategory: [f("name", "Name")],
-  teamMember: [f("position", "Position"), f("experience", "Experience"), f("bio", "Biography", "textarea"), f("skills", "Skills / expertise", "list")],
+  teamMember: [
+    f("position", "Position"), f("experience", "Experience"), f("bio", "Biography", "textarea"), f("skills", "Skills / expertise", "list"),
+    f("details", "Detailed introduction", "richtext"), f("responsibilities", "What this person does", "items"), f("keyProjects", "Key projects", "items"),
+    f("workHistory", "Work history", "items"), f("education", "Education", "items"), f("certifications", "Certifications", "list"),
+  ],
   blogPost: [f("title", "Title"), f("excerpt", "Excerpt", "textarea"), f("content", "Content", "richtext")],
   blogCategory: [f("name", "Name")],
   testimonial: [f("quote", "Quote", "textarea"), f("authorTitle", "Author title")],

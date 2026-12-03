@@ -16,6 +16,7 @@ import * as data from "../lib/content/defaults";
 import * as legal from "../lib/content/legal";
 import * as bn from "../lib/content/bn";
 import * as blog from "../lib/content/blog";
+import { teamResponsibilities } from "../lib/content/team-profiles";
 import { seoDefaults } from "../lib/content/seo";
 import { readingMinutes } from "../lib/utils";
 
@@ -487,6 +488,24 @@ async function seedTeam() {
   }
 }
 
+/** "What I do" texts for the profile pages, in both languages. Only fills members that have none yet. */
+async function seedTeamProfiles() {
+  await once("team-profiles-v1", async () => {
+    for (const [slug, texts] of Object.entries(teamResponsibilities)) {
+      const m = await prisma.teamMember.findUnique({ where: { slug }, select: { id: true, responsibilities: true } });
+      if (!m || m.responsibilities) continue;
+      await prisma.teamMember.update({
+        where: { id: m.id },
+        data: { responsibilities: json(texts.en.map(([title, description]) => ({ title, description }))) },
+      });
+      await prisma.translation.createMany({
+        data: [{ entityType: "teamMember", entityId: m.id, field: "responsibilities", locale: "bn", value: texts.bn.map((p) => p.join(" | ")).join("\n") }],
+        skipDuplicates: true,
+      });
+    }
+  });
+}
+
 /** Upgrade the digital marketing service — only if the admin hasn't edited it since the first install. */
 /** Replace the original one-line legal placeholders with the starter texts (never touches edited pages). */
 async function upgradeLegalPages() {
@@ -708,6 +727,7 @@ async function main() {
   await upgradeDigitalMarketing();
   await upgradeLegalPages();
   await seedBengali();
+  await seedTeamProfiles();
   await seedBlog();
   await seedSeo();
   console.log("Seed complete.");

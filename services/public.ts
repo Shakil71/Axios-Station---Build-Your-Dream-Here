@@ -422,6 +422,12 @@ async function listTeamBase() {
       department: m.department,
       bio: m.bio,
       skills: asStringArray(m.skills),
+      details: m.details,
+      responsibilities: asTitledItems(m.responsibilities),
+      keyProjects: asTitledItems(m.keyProjects),
+      workHistory: asTitledItems(m.workHistory),
+      education: asTitledItems(m.education),
+      certifications: asStringArray(m.certifications),
       photo: toMedia(m.photo),
       experience: m.experience,
       linkedinUrl: m.linkedinUrl,
@@ -623,17 +629,18 @@ export async function getSeo(path: string): Promise<SeoDTO> {
 export async function sitemapEntries() {
   return safeQuery(
     async () => {
-      const [services, solutions, industries, projects, posts, pages] = await Promise.all([
+      const [services, solutions, industries, projects, posts, pages, team] = await Promise.all([
         prisma.service.findMany({ where: live, select: { slug: true, updatedAt: true, coverImage: { select: { url: true } } } }),
         prisma.solution.findMany({ where: live, select: { slug: true, updatedAt: true, coverImage: { select: { url: true } } } }),
         prisma.industry.findMany({ where: live, select: { slug: true, updatedAt: true, coverImage: { select: { url: true } } } }),
         prisma.project.findMany({ where: live, select: { slug: true, updatedAt: true, coverImage: { select: { url: true } } } }),
         prisma.blogPost.findMany({ where: visiblePostWhere(), select: { slug: true, updatedAt: true, coverImage: { select: { url: true } } } }),
         prisma.page.findMany({ where: { ...live, isSystem: false }, select: { slug: true, updatedAt: true } }),
+        prisma.teamMember.findMany({ where: live, select: { slug: true, updatedAt: true, photo: { select: { url: true } } } }),
       ]);
-      return { services, solutions, industries, projects, posts, pages };
+      return { services, solutions, industries, projects, posts, pages, team };
     },
-    { services: [], solutions: [], industries: [], projects: [], posts: [], pages: [] },
+    { services: [], solutions: [], industries: [], projects: [], posts: [], pages: [], team: [] },
     "sitemap",
   );
 }
@@ -740,6 +747,10 @@ export async function getProject(slug: string, lang: Locale = getLocale()) {
 
 export async function listTeam(lang: Locale = getLocale()) {
   return localizeAll("teamMember", await listTeamBase(), lang);
+}
+
+export async function getTeamMember(slug: string, lang: Locale = getLocale()) {
+  return (await listTeam(lang)).find((m) => m.slug === slug) ?? null;
 }
 
 export async function listTestimonials(lang: Locale = getLocale()) {

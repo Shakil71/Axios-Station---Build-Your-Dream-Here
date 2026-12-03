@@ -397,31 +397,38 @@ model ProjectService {
 // ─────────────────────────────────────────────────────────────
 
 model TeamMember {
-  id           String        @id @default(cuid())
-  slug         String        @unique @db.VarChar(191)
-  name         String        @db.VarChar(160)
-  position     String        @db.VarChar(160)
-  department   String        @db.VarChar(120)
-  bio          String?       @db.Text
-  skills       Json? // string[]
-  photoId      String?
-  linkedinUrl  String?       @db.VarChar(512)
-  githubUrl    String?       @db.VarChar(512)
-  twitterUrl   String?       @db.VarChar(512)
-  email        String?       @db.VarChar(191)
-  experience   String?       @db.VarChar(60)
-  phone        String?       @db.VarChar(40)
-  whatsapp     String?       @db.VarChar(40)
-  facebookUrl  String?       @db.VarChar(512)
-  instagramUrl String?       @db.VarChar(512)
-  websiteUrl   String?       @db.VarChar(512)
+  id               String        @id @default(cuid())
+  slug             String        @unique @db.VarChar(191)
+  name             String        @db.VarChar(160)
+  position         String        @db.VarChar(160)
+  department       String        @db.VarChar(120)
+  bio              String?       @db.Text
+  skills           Json? // string[]
+  photoId          String?
+  linkedinUrl      String?       @db.VarChar(512)
+  githubUrl        String?       @db.VarChar(512)
+  twitterUrl       String?       @db.VarChar(512)
+  email            String?       @db.VarChar(191)
+  experience       String?       @db.VarChar(60)
+  phone            String?       @db.VarChar(40)
+  whatsapp         String?       @db.VarChar(40)
+  facebookUrl      String?       @db.VarChar(512)
+  instagramUrl     String?       @db.VarChar(512)
+  websiteUrl       String?       @db.VarChar(512)
   /// Show email, phone and WhatsApp on the public site
-  showContact  Boolean       @default(false)
-  status       ContentStatus @default(DRAFT)
-  sortOrder    Int           @default(0)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  deletedAt    DateTime?
+  showContact      Boolean       @default(false)
+  /// Profile page (/team/<slug>)
+  details          String?       @db.LongText // sanitized HTML
+  responsibilities Json? // {title, description}[]
+  keyProjects      Json? // {title, description}[]
+  workHistory      Json? // {title, description}[]
+  education        Json? // {title, description}[]
+  certifications   Json? // string[]
+  status           ContentStatus @default(DRAFT)
+  sortOrder        Int           @default(0)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  deletedAt        DateTime?
 
   photo Media? @relation(fields: [photoId], references: [id], onDelete: Restrict)
 
