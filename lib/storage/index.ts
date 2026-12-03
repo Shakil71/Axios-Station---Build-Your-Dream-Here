@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { env } from "@/lib/env";
@@ -28,6 +28,15 @@ class LocalStorage implements StorageDriver {
     const publicRoot = path.resolve(/*turbopackIgnore: true*/ process.cwd(), "public");
     const rel = path.relative(publicRoot, full).split(path.sep).join("/");
     return { url: `/${rel}` };
+  }
+
+  /** File contents, or null when the key is invalid or the file does not exist. */
+  async read(key: string): Promise<Buffer | null> {
+    try {
+      return await readFile(this.resolve(key));
+    } catch {
+      return null;
+    }
   }
 
   async remove(key: string) {
@@ -84,4 +93,8 @@ export function getStorageByName(name: string): StorageDriver {
   const current = getStorage();
   if (current.name === name) return current;
   return name === "s3" ? new S3Storage() : new LocalStorage();
+}
+
+export function readLocalUpload(key: string): Promise<Buffer | null> {
+  return new LocalStorage().read(key);
 }

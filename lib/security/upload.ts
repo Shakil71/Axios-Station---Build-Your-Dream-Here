@@ -44,6 +44,13 @@ export function detectFileType(buf: Buffer, originalName: string): AllowedType |
   return sig.type;
 }
 
+/** Content type for a stored upload, or null when the extension is not an allowed upload type. */
+export function mimeForExtension(ext: string): string | null {
+  const e = ext.toLowerCase();
+  if (Object.hasOwn(OFFICE, e)) return OFFICE[e] ?? null;
+  return SIGNATURES.find((s) => s.type.ext === e && e !== "zip")?.type.mime ?? null;
+}
+
 /** Produce a safe display name: no paths, control chars or odd unicode. */
 export function sanitizeFilename(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "file";
