@@ -3,7 +3,8 @@
  * These are illustrations, not screenshots or photographs — each carries a
  * visible "Illustration" tag so they are never mistaken for real product UI.
  *
- *   node scripts/generate-artwork.mjs
+ *   node scripts/generate-artwork.mjs          all images
+ *   node scripts/generate-artwork.mjs lsf      only images whose path contains "lsf"
  */
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -466,6 +467,7 @@ const BLOG = [
   { slug: "cloud-vs-on-premise-bangladesh", main: "cloud", sats: ["server", "zap", "shield-check"], a: "#1d4ed8", b: "#38bdf8", motif: "racks", chips: ["Off-site backups", "Power-cut ready"] },
   { slug: "facebook-ads-whatsapp-sales-funnel", main: "megaphone", sats: ["message-circle", "target", "trending-up"], a: "#7c3aed", b: "#f472b6", motif: "funnel", chips: ["Leads tracked", "WhatsApp follow-up"] },
   { slug: "server-security-checklist-small-business", main: "shield-check", sats: ["lock", "server", "key-round"], a: "#0a37b5", b: "#22c55e", motif: "checklist", chips: ["MFA on", "Patched"] },
+  { slug: "ibm-spectrum-lsf-guide", main: "network", sats: ["server", "cpu", "list-ordered"], a: "#1d4ed8", b: "#22c7ee", motif: "jobs", chips: ["Jobs scheduled", "Shared fairly"] },
 ];
 
 function blogMotif(kind, x, y, w, h, a, b) {
@@ -505,6 +507,15 @@ function blogMotif(kind, x, y, w, h, a, b) {
     [1, 0.78, 0.56, 0.36].forEach((k, i) => {
       const lw = (w - 80) * k, lh = (h - 100) / 4 - 12;
       s += `<rect x="${cx - lw / 2}" y="${y + 50 + i * (lh + 12)}" width="${lw}" height="${lh}" rx="14" fill="${i % 2 ? b : a}" fill-opacity="${0.35 + i * 0.17}"/>`;
+    });
+  } else if (kind === "jobs") {
+    const rows = [[0.46, 0.3], [0.24, 0.52], [0.62, 0.2], [0.34, 0.34], [0.5, 0.38]];
+    rows.forEach(([first, second], i) => {
+      const ry = y + 50 + i * ((h - 100) / 5), rh = (h - 100) / 5 - 22, full = w - 150;
+      s += `<circle cx="${x + 56}" cy="${ry + rh / 2}" r="9" fill="${C.ok}"/>`;
+      s += `<rect x="${x + 90}" y="${ry}" width="${full}" height="${rh}" rx="12" fill="#fff" fill-opacity="0.05"/>`;
+      s += `<rect x="${x + 90}" y="${ry}" width="${full * first}" height="${rh}" rx="12" fill="${a}"/>`;
+      s += `<rect x="${x + 98 + full * first}" y="${ry}" width="${full * second}" height="${rh}" rx="12" fill="${b}" fill-opacity="0.75"/>`;
     });
   } else if (kind === "checklist") {
     for (let i = 0; i < 5; i++) {
@@ -555,8 +566,76 @@ async function blogCover(post) {
   return { name: `blog/${post.slug}.webp`, svg: s };
 }
 
+// ---------------------------------------------------------------------------
+// 8b. Diagrams for the IBM Spectrum LSF article
+// ---------------------------------------------------------------------------
+const ARROW = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${C.brand2}"/></marker></defs>`;
+const arrow = (d, dashed = false) => `<path d="${d}" fill="none" stroke="${C.brand2}" stroke-width="5" marker-end="url(#arrow)" ${dashed ? 'stroke-dasharray="4 12" stroke-linecap="round"' : ""}/>`;
+const panel = (x, y, w, h, stroke = "#ffffff", opacity = 0.16) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="${C.panel}" stroke="${stroke}" stroke-opacity="${opacity}" stroke-width="3"/>`;
+const pill = (x, y, w, h, label, fill, size = 32) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="${fill}"/>` + text(x + w / 2, y + h / 2 + size * 0.35, label, { size, weight: 600, anchor: "middle" });
+const diagram = (name, title, body) => ({
+  name: `blog/${name}.webp`,
+  svg: svgOpen(1600, 900, ARROW) + backdrop(1600, 900) + text(80, 110, title, { size: 52, weight: 700 }) + body + "</svg>",
+});
+
+async function lsfDiagrams() {
+  const users = await lucide("users");
+  const server = await lucide("server");
+
+  let a = panel(80, 340, 300, 260) + icon(users, 185, 375, 90, C.brand2) + text(230, 520, "Users", { size: 40, weight: 700, anchor: "middle" }) + text(230, 566, "submit jobs", { size: 30, fill: C.muted, anchor: "middle" });
+  a += panel(560, 220, 400, 500, C.brand, 0.9) + text(760, 290, "Management host", { size: 38, weight: 700, anchor: "middle" });
+  [["mbatchd", "queues and dispatch"], ["mbschd", "scheduling"], ["lim", "load information"]].forEach(([n, d], i) => {
+    a += pill(600, 325 + i * 128, 320, 62, n, C.deep) + text(760, 422 + i * 128, d, { size: 26, fill: C.muted, anchor: "middle" });
+  });
+  [0, 1, 2].forEach((i) => {
+    const y = 190 + i * 200;
+    a += panel(1160, y, 360, 160) + icon(server, 1190, y + 28, 46, C.brand2) + text(1256, y + 64, `Server host ${i + 1}`, { size: 34, weight: 700 });
+    a += text(1190, y + 124, "sbatchd · res · lim · pim", { size: 28, fill: C.muted });
+    a += arrow(`M970 ${400 + i * 50}L1148 ${y + 62}`) + arrow(`M1150 ${y + 108}L972 ${428 + i * 50}`, true);
+  });
+  a += arrow("M390 470H548") + text(469, 446, "bsub", { size: 32, weight: 600, anchor: "middle" });
+  a += arrow("M560 810H660") + text(680, 821, "jobs", { size: 30, fill: C.muted }) + arrow("M830 810H930", true) + text(950, 821, "status and load", { size: 30, fill: C.muted });
+
+  const state = (x, y, label, sub, color) =>
+    `<rect x="${x}" y="${y}" width="290" height="140" rx="28" fill="${C.panel}" stroke="${color}" stroke-width="5"/>` +
+    text(x + 145, y + 66, label, { size: 46, weight: 700, anchor: "middle" }) + text(x + 145, y + 110, sub, { size: 28, fill: C.muted, anchor: "middle" });
+  let b = state(80, 290, "PEND", "waiting", C.warn) + state(630, 290, "RUN", "running", C.brand) + state(1200, 200, "DONE", "successful", C.ok) + state(1200, 390, "EXIT", "failed or killed", C.bad);
+  b += arrow("M380 360H618") + arrow("M930 340L1188 275") + arrow("M930 380L1188 455");
+  b += state(80, 620, "PSUSP", "paused in queue", C.violet) + state(455, 620, "USUSP", "paused by a person", C.violet) + state(805, 620, "SSUSP", "paused by LSF", C.violet);
+  b += `<g stroke-linecap="round">${arrow("M205 440V608")}${arrow("M245 610V442")}${arrow("M690 440L610 608")}${arrow("M650 610L728 442")}${arrow("M822 440L900 608")}${arrow("M940 610L860 442")}</g>`;
+
+  let c = text(80, 168, "Share of the cluster while every group has jobs waiting", { size: 32, fill: C.muted });
+  [["Design", 3, 50, C.brand], ["Verification", 2, 33, C.brand2], ["Everyone else", 1, 17, C.violet]].forEach(([n, shares, pct, col], i) => {
+    const y = 270 + i * 190;
+    c += text(80, y + 52, n, { size: 42, weight: 700 }) + text(80, y + 96, `${shares} ${shares === 1 ? "share" : "shares"}`, { size: 30, fill: C.muted });
+    c += `<rect x="440" y="${y}" width="920" height="110" rx="24" fill="#fff" fill-opacity="0.06"/><rect x="440" y="${y}" width="${(920 * pct) / 100}" height="110" rx="24" fill="${col}"/>`;
+    c += text(1520, y + 72, `${pct}%`, { size: 52, weight: 700, anchor: "end" });
+  });
+
+  // Gantt chart: 150 px per hour, the large job needs all four hosts and starts at hour 4.
+  const X = 290, hour = 150;
+  let d = "";
+  for (let t = 0; t <= 8; t++) d += `<path d="M${X + t * hour} 190V740" stroke="#fff" stroke-opacity="0.1" stroke-width="2"/>` + text(X + t * hour, 790, `${t}h`, { size: 30, fill: C.muted, anchor: "middle" });
+  const bar = (host, from, to, label, fill) => pill(X + from * hour + 5, 205 + host * 134, (to - from) * hour - 10, 112, label, fill, 34);
+  [0, 1, 2, 3].forEach((h) => (d += text(80, 273 + h * 134, `Host ${h + 1}`, { size: 38, weight: 600 })));
+  d += bar(0, 0, 4, "Running job", "#33415f") + bar(1, 0, 4, "Running job", "#33415f") + bar(2, 0, 2, "Running job", "#33415f");
+  d += bar(2, 2, 4, "Short job", "#0f8a43") + bar(3, 0, 3.5, "Short job", "#0f8a43");
+  d += `<rect x="${X + 4 * hour + 5}" y="205" width="${3.5 * hour - 10}" height="514" rx="20" fill="${C.brand}"/>` + text(X + 5.75 * hour, 455, "Large job", { size: 46, weight: 700, anchor: "middle" }) + text(X + 5.75 * hour, 505, "needs all four hosts", { size: 32, anchor: "middle" });
+
+  return [
+    diagram("lsf-architecture", "Inside an LSF cluster", a),
+    diagram("lsf-job-states", "The life of an LSF job", b),
+    diagram("lsf-fairshare", "Fairshare scheduling", c),
+    diagram("lsf-backfill", "Backfill scheduling", d),
+  ];
+}
+
 const outDir = path.resolve("public/images");
+const only = process.argv[2];
 async function render(art) {
+  if (only && !art.name.includes(only)) return;
   const file = path.join(outDir, art.name);
   await fs.mkdir(path.dirname(file), { recursive: true });
   const img = sharp(Buffer.from(art.svg));
@@ -569,6 +648,7 @@ for (const ind of INDUSTRIES) await render(await industryCover(ind));
 await render(await showcase());
 await render(await whyArtwork());
 for (const post of BLOG) await render(await blogCover(post));
+for (const art of await lsfDiagrams()) await render(art);
 
 // ---------------------------------------------------------------------------
 // 9. Default social share image (Open Graph, 1200x630)

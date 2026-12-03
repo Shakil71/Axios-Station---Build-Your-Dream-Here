@@ -16,6 +16,7 @@ import * as data from "../lib/content/defaults";
 import * as legal from "../lib/content/legal";
 import * as bn from "../lib/content/bn";
 import * as blog from "../lib/content/blog";
+import { lsfPost } from "../lib/content/blog-lsf";
 import { teamResponsibilities } from "../lib/content/team-profiles";
 import { seoDefaults } from "../lib/content/seo";
 import { readingMinutes } from "../lib/utils";
@@ -614,47 +615,51 @@ const BLOG_CATEGORY_BN: Record<string, string> = {
  * never touched again.
  */
 async function seedBlog() {
-  await once("blog-launch-v1", async () => {
-    for (const [i, c] of blog.extraBlogCategories.entries()) {
-      await prisma.blogCategory.upsert({ where: { slug: c.slug }, update: {}, create: { ...c, sortOrder: 10 + i } });
-    }
-    const categories = new Map((await prisma.blogCategory.findMany({ select: { id: true, slug: true } })).map((c) => [c.slug, c.id]));
-    const translations: { entityType: string; entityId: string; field: string; locale: string; value: string }[] = [];
+  await once("blog-launch-v1", () => seedPosts(blog.launchPosts));
+  await once("blog-ibm-spectrum-lsf-v1", () => seedPosts([lsfPost]));
+}
 
-    for (const p of blog.launchPosts) {
-      if (await prisma.blogPost.findUnique({ where: { slug: p.slug }, select: { id: true } })) continue;
-      const cover = await staticMedia(`/images/blog/${p.slug}.webp`, p.coverAlt, `${p.title} (illustration)`, 1600, 900);
-      const post = await prisma.blogPost.create({
-        data: {
-          slug: p.slug,
-          title: p.title,
-          excerpt: p.excerpt,
-          content: p.content.trim(),
-          coverImageId: cover.id,
-          categoryId: categories.get(p.category) ?? null,
-          readingMinutes: readingMinutes(p.content),
-          isFeatured: !!p.featured,
-          status: "PUBLISHED",
-          publishedAt: new Date(p.publishedAt),
-        },
-      });
-      for (const name of p.tags) {
-        const slug = name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-        const tag = await prisma.blogTag.upsert({ where: { slug }, update: {}, create: { slug, name } });
-        await prisma.blogPostTag.create({ data: { postId: post.id, tagId: tag.id } });
-      }
-      translations.push(
-        { entityType: "blogPost", entityId: post.id, field: "title", locale: "bn", value: p.bn.title },
-        { entityType: "blogPost", entityId: post.id, field: "excerpt", locale: "bn", value: p.bn.excerpt },
-      );
+async function seedPosts(posts: blog.SeedPost[]) {
+  for (const [i, c] of blog.extraBlogCategories.entries()) {
+    await prisma.blogCategory.upsert({ where: { slug: c.slug }, update: {}, create: { ...c, sortOrder: 10 + i } });
+  }
+  const categories = new Map((await prisma.blogCategory.findMany({ select: { id: true, slug: true } })).map((c) => [c.slug, c.id]));
+  const translations: { entityType: string; entityId: string; field: string; locale: string; value: string }[] = [];
+
+  for (const p of posts) {
+    if (await prisma.blogPost.findUnique({ where: { slug: p.slug }, select: { id: true } })) continue;
+    const cover = await staticMedia(`/images/blog/${p.slug}.webp`, p.coverAlt, `${p.title} (illustration)`, 1600, 900);
+    for (const img of p.images ?? []) await staticMedia(`/images/blog/${img.file}`, img.alt, img.caption, 1600, 900);
+    const post = await prisma.blogPost.create({
+      data: {
+        slug: p.slug,
+        title: p.title,
+        excerpt: p.excerpt,
+        content: p.content.trim(),
+        coverImageId: cover.id,
+        categoryId: categories.get(p.category) ?? null,
+        readingMinutes: readingMinutes(p.content),
+        isFeatured: !!p.featured,
+        status: "PUBLISHED",
+        publishedAt: new Date(p.publishedAt),
+      },
+    });
+    for (const name of p.tags) {
+      const slug = name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const tag = await prisma.blogTag.upsert({ where: { slug }, update: {}, create: { slug, name } });
+      await prisma.blogPostTag.create({ data: { postId: post.id, tagId: tag.id } });
     }
-    for (const [slug, name] of Object.entries(BLOG_CATEGORY_BN)) {
-      const id = categories.get(slug);
-      if (id) translations.push({ entityType: "blogCategory", entityId: id, field: "name", locale: "bn", value: name });
-    }
-    const { count } = await prisma.translation.createMany({ data: translations, skipDuplicates: true });
-    console.log(`Blog: ${blog.launchPosts.length} launch articles checked, ${count} Bengali translations added.`);
-  });
+    translations.push(
+      { entityType: "blogPost", entityId: post.id, field: "title", locale: "bn", value: p.bn.title },
+      { entityType: "blogPost", entityId: post.id, field: "excerpt", locale: "bn", value: p.bn.excerpt },
+    );
+  }
+  for (const [slug, name] of Object.entries(BLOG_CATEGORY_BN)) {
+    const id = categories.get(slug);
+    if (id) translations.push({ entityType: "blogCategory", entityId: id, field: "name", locale: "bn", value: name });
+  }
+  const { count } = await prisma.translation.createMany({ data: translations, skipDuplicates: true });
+  console.log(`Blog: ${posts.length} articles checked, ${count} Bengali translations added.`);
 }
 
 /** Search-focused titles/descriptions for key pages (Admin → SEO). Seeded once; existing rows are kept. */

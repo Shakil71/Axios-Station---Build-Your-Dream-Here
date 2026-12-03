@@ -13,6 +13,8 @@ export type SeedPost = {
   publishedAt: string; // ISO date
   featured?: boolean;
   coverAlt: string;
+  /** Illustrations used inside the article (files in /public/images/blog). */
+  images?: { file: string; alt: string; caption: string }[];
   bn: { title: string; excerpt: string };
   content: string;
 };
